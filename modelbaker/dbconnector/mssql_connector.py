@@ -1227,23 +1227,26 @@ WHERE TABLE_SCHEMA='{schema}'
             result = self._get_dict_result(cur)
         return result
 
-    def get_ili2db_sequence_value(self) -> str:
+    def get_ili2db_sequence_value(self) -> Optional[int]:
         # not implemented, return the next one
         return self.get_next_ili2db_sequence_value()
 
-    def get_next_ili2db_sequence_value(self) -> str:
+    def get_next_ili2db_sequence_value(self) -> Optional[int]:
         if self.schema:
             cur = self.conn.cursor()
-            cur.execute(
-                """
-                    SELECT NEXT VALUE FOR {schema}.{sequence};
-                """.format(  # nosec
-                    schema=self.schema, sequence="t_ili2db_seq"
+            try:
+                cur.execute(
+                    """
+                        SELECT NEXT VALUE FOR {schema}.{sequence};
+                    """.format(  # nosec
+                        schema=self.schema, sequence="t_ili2db_seq"
+                    )
                 )
-            )
-            content = cur.fetchone()
-            if content:
-                return content[0]
+                content = cur.fetchone()
+                if content:
+                    return content[0]
+            except pyodbc.Error as e:
+                return None
         return None
 
     def set_ili2db_sequence_value(self, value: str) -> tuple[bool, str]:
