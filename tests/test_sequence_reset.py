@@ -52,7 +52,7 @@ class TestSequenceReset(unittest.TestCase):
 
         db_connector = db_utils.get_db_connector(importer.configuration)
 
-        assert db_connector.get_ili2db_sequence_value() == 8
+        assert db_connector.get_ili2db_sequence_value() == (True, 8)
 
         success, _ = db_connector.set_ili2db_sequence_value(2000)
         assert success
@@ -69,12 +69,15 @@ class TestSequenceReset(unittest.TestCase):
         dataImporter.stderr.connect(self.print_error)
         assert dataImporter.run() == iliimporter.Importer.SUCCESS
 
-        assert db_connector.get_ili2db_sequence_value() == 2032  # entries + basket
+        assert db_connector.get_ili2db_sequence_value() == (
+            True,
+            2032,
+        )  # entries + basket
 
         success, _ = db_connector.set_ili2db_sequence_value(1000)
         assert success
 
-        assert db_connector.get_ili2db_sequence_value() == 1000
+        assert db_connector.get_ili2db_sequence_value() == (True, 1000)
 
     def test_reset_seq_geopackage(self):
         # Schema Import
@@ -98,8 +101,9 @@ class TestSequenceReset(unittest.TestCase):
 
         db_connector = db_utils.get_db_connector(importer.configuration)
 
-        # not exiting yet, so it's none
-        assert db_connector.get_ili2db_sequence_value() == None
+        # not existing yet, so it can't be read
+        success, _ = db_connector.get_ili2db_sequence_value()
+        assert not success
         success, _ = db_connector.set_ili2db_sequence_value(2000)
         assert success
 
@@ -115,12 +119,12 @@ class TestSequenceReset(unittest.TestCase):
         dataImporter.stderr.connect(self.print_error)
         assert dataImporter.run() == iliimporter.Importer.SUCCESS
 
-        assert db_connector.get_ili2db_sequence_value() == 2042
+        assert db_connector.get_ili2db_sequence_value() == (True, 2042)
 
         success, _ = db_connector.set_ili2db_sequence_value(1000)
         assert success
 
-        assert db_connector.get_ili2db_sequence_value() == 1000
+        assert db_connector.get_ili2db_sequence_value() == (True, 1000)
 
     def test_reset_seq_mssql(self):
         # Schema Import
@@ -141,8 +145,8 @@ class TestSequenceReset(unittest.TestCase):
 
         db_connector = db_utils.get_db_connector(importer.configuration)
 
-        # not sure what mssql produces but in the end it's 9
-        assert db_connector.get_ili2db_sequence_value() == 9
+        # on mssql the value is read with NEXT VALUE FOR, so reading increases the sequence
+        assert db_connector.get_ili2db_sequence_value() == (True, 9)
         success, _ = db_connector.set_ili2db_sequence_value(2000)
         assert success
 
@@ -158,12 +162,12 @@ class TestSequenceReset(unittest.TestCase):
         dataImporter.stderr.connect(self.print_error)
         assert dataImporter.run() == iliimporter.Importer.SUCCESS
 
-        assert db_connector.get_ili2db_sequence_value() == 2033
+        assert db_connector.get_ili2db_sequence_value() == (True, 2033)
 
         success, _ = db_connector.set_ili2db_sequence_value(1000)
         assert success
 
-        assert db_connector.get_ili2db_sequence_value() == 1000
+        assert db_connector.get_ili2db_sequence_value() == (True, 1000)
 
     def print_info(self, text):
         logging.info(text)

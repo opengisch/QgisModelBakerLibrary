@@ -1227,9 +1227,10 @@ WHERE TABLE_SCHEMA='{schema}'
             result = self._get_dict_result(cur)
         return result
 
-    def get_ili2db_sequence_value(self) -> Optional[int]:
+    def get_ili2db_sequence_value(self) -> tuple[bool, str]:
         # not implemented, return the next one
-        return self.get_next_ili2db_sequence_value()
+        next_seq = self.get_next_ili2db_sequence_value()
+        return next_seq is not None, next_seq or self.tr("Could not read sequence")
 
     def get_next_ili2db_sequence_value(self) -> Optional[int]:
         if self.schema:
