@@ -19,6 +19,8 @@ from typing import Optional
 from ..iliwrapper.globals import DbIliMode
 from .db_factory import DbFactory
 
+logger = logging.getLogger(__name__)
+
 available_database_factories = dict()
 try:
     from .pg_factory import PgFactory
@@ -62,7 +64,6 @@ class DbSimpleFactory:
                 DbIliMode(index)
             ]()  # instantiate factory
         else:
-            logger = logging.getLogger(__name__)
             logger.warning("Database factory not found for '{}'".format(index.name))
 
         return result
