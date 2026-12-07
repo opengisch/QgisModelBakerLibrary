@@ -1232,7 +1232,7 @@ WHERE TABLE_SCHEMA='{schema}'
         next_seq = self.get_next_ili2db_sequence_value()
         return next_seq is not None, next_seq or self.tr("Could not read sequence")
 
-    def get_next_ili2db_sequence_value(self) -> Optional[int]:
+    def get_next_ili2db_sequence_value(self) -> str:
         if self.schema:
             cur = self.conn.cursor()
             try:

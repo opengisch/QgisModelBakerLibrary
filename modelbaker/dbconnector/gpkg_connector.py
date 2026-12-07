@@ -1374,7 +1374,7 @@ class GPKGConnector(DBConnector):
         if self._table_exists("T_KEY_OBJECT"):
             try:
                 cursor = self.conn.cursor()
-                get_seq, seq = self.get_ili2db_sequence_value()
+                get_seq, _ = self.get_ili2db_sequence_value()
                 if not get_seq:
                     # need to create the entry
                     cursor.execute(

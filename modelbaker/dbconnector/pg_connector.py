@@ -1505,7 +1505,7 @@ class PGConnector(DBConnector):
                 )
         return False, self.tr("Could not read sequence")
 
-    def get_next_ili2db_sequence_value(self) -> Optional[int]:
+    def get_next_ili2db_sequence_value(self) -> str:
         if self.schema:
             cur = self.conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
             try:
