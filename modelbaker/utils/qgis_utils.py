@@ -11,7 +11,6 @@ License:
     (at your option) any later version.
 """
 
-
 from typing import Optional
 
 from qgis.core import (
@@ -25,9 +24,11 @@ from qgis.core import (
     QgsLayerTreeLayer,
     QgsLayerTreeNode,
     QgsMapLayer,
+    QgsNetworkAccessManager,
     QgsProject,
     QgsWkbTypes,
 )
+from qgis.PyQt.QtNetwork import QNetworkProxy
 
 layer_order = [
     "point",  # QgsWkbTypes.PointGeometry
@@ -327,3 +328,31 @@ class QgisProjectUtils:
             ):
                 return container
         return None
+
+
+class QgisSettingsUtils:
+    @staticmethod
+    def proxy_settings() -> tuple[str, str | None]:
+        """Reads the proxy host and port from the QGIS settings.
+
+        Uses the fallback proxy of the ``QgsNetworkAccessManager``, which QGIS
+        sets up from its settings: if the proxy is enabled, it's either the
+        configured ``HttpProxy`` or, for ``DefaultProxy``, the system proxy.
+        Only http proxies are considered, since ili2db supports no others.
+
+        Returns:
+            A tuple ``(host, port)`
+
+        Example:
+            >>> host, port = QgisSettingsUtils.proxy_settings()
+            >>> host, port
+            ('thehudsuckerproxy.ch', '1337')
+        """
+        host = None
+        port = None
+        # disabled proxy results in an empty proxy, no system proxy in NoProxy
+        proxy = QgsNetworkAccessManager.instance().fallbackProxy()
+        if proxy.type() == QNetworkProxy.ProxyType.HttpProxy and proxy.hostName():
+            host = proxy.hostName()
+            port = str(proxy.port()) if proxy.port() > 0 else None
+        return host, port
