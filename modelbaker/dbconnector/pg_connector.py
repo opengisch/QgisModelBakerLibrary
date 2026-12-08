@@ -1210,9 +1210,16 @@ class PGConnector(DBConnector):
                 return True, self.tr('Successfully created dataset "{}".').format(
                     datasetname
                 )
-            except psycopg2.errors.UniqueViolation as e:
+            except psycopg2.errors.UniqueViolation:
+                self.conn.rollback()
                 return False, self.tr('Dataset with name "{}" already exists.').format(
                     datasetname
+                )
+            except psycopg2.Error as e:
+                # e.g. InsufficientPrivilege on the dataset table or the sequence
+                self.conn.rollback()
+                return False, self.tr('Could not create dataset "{}": {}').format(
+                    datasetname, str(e).strip()
                 )
         return False, self.tr('Could not create dataset "{}".').format(datasetname)
 
@@ -1235,9 +1242,16 @@ class PGConnector(DBConnector):
                 return True, self.tr('Successfully renamed dataset "{}".').format(
                     datasetname
                 )
-            except psycopg2.errors.UniqueViolation as e:
+            except psycopg2.errors.UniqueViolation:
+                self.conn.rollback()
                 return False, self.tr('Dataset with name "{}" already exists.').format(
                     datasetname
+                )
+            except psycopg2.Error as e:
+                # e.g. InsufficientPrivilege on the dataset table
+                self.conn.rollback()
+                return False, self.tr('Could not rename dataset "{}": {}').format(
+                    datasetname, str(e).strip()
                 )
         return False, self.tr('Could not rename dataset "{}".').format(datasetname)
 
@@ -1382,6 +1396,7 @@ class PGConnector(DBConnector):
                     'Successfully created basket for topic "{}".'
                 ).format(topic)
             except psycopg2.errors.Error as e:
+                self.conn.rollback()
                 error_message = " ".join(e.args)
                 return False, self.tr(
                     'Could not create basket for topic "{}": {}'
@@ -1420,6 +1435,7 @@ class PGConnector(DBConnector):
                     'Successfully edited basket for topic "{}" and dataset "{}".'
                 ).format(basket_config["topic"], basket_config["datasetname"])
             except psycopg2.errors.Error as e:
+                self.conn.rollback()
                 error_message = " ".join(e.args)
                 return False, self.tr(
                     'Could not edit basket for topic "{}" and dataset "{}": {}'
@@ -1465,36 +1481,49 @@ class PGConnector(DBConnector):
             result = cur.fetchall()
         return result
 
-    def get_ili2db_sequence_value(self) -> str:
+    def get_ili2db_sequence_value(self) -> tuple[bool, str]:
         if self.schema:
             cur = self.conn.cursor()
-            cur.execute(
-                sql.SQL(
-                    """
-                    SELECT last_value FROM {}.{};
-                    """
-                ).format(sql.Identifier(self.schema), sql.Identifier("t_ili2db_seq"))
-            )
-            content = cur.fetchone()
-            if content:
-                return content[0]
-        return None
+            try:
+                cur.execute(
+                    sql.SQL(
+                        """
+                        SELECT last_value FROM {}.{};
+                        """
+                    ).format(
+                        sql.Identifier(self.schema), sql.Identifier("t_ili2db_seq")
+                    )
+                )
+                content = cur.fetchone()
+                if content:
+                    return True, content[0]
+            except psycopg2.errors.Error as e:
+                self.conn.rollback()
+                error_message = " ".join(e.args)
+                return False, self.tr("Could not read sequence: {}").format(
+                    error_message
+                )
+        return False, self.tr("Could not read sequence")
 
     def get_next_ili2db_sequence_value(self) -> str:
-
         if self.schema:
             cur = self.conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-            cur.execute(
-                sql.SQL(
-                    """
-                    SELECT nextval(%s)
-                    """
-                ),
-                ("{}.{}".format(self.schema, "t_ili2db_seq"),),
-            )
-            content = cur.fetchone()
-            if content:
-                return content[0]
+            try:
+                cur.execute(
+                    sql.SQL(
+                        """
+                        SELECT nextval(%s)
+                        """
+                    ),
+                    ("{}.{}".format(self.schema, "t_ili2db_seq"),),
+                )
+                content = cur.fetchone()
+                if content:
+                    return content[0]
+            except psycopg2.errors.Error as e:
+                # e.g. InsufficientPrivilege when the user has no USAGE/UPDATE on the sequence
+                self.conn.rollback()
+                return None
         return None
 
     def set_ili2db_sequence_value(self, value: str) -> tuple[bool, str]:
@@ -1516,6 +1545,7 @@ class PGConnector(DBConnector):
                     'Successfully reset sequence value to "{}".'
                 ).format(value)
             except psycopg2.errors.Error as e:
+                self.conn.rollback()
                 error_message = " ".join(e.args)
                 return False, self.tr("Could not reset sequence: {}").format(
                     error_message

@@ -169,9 +169,15 @@ class ProcessBasketCreator(ProcessOperatorBase):
                 continue
             bid_value = None
             if bid_template:
-                bid_value = bid_template.format(
-                    t_id=f"{db_connector.get_next_ili2db_sequence_value()}"
-                )
+                next_tid = db_connector.get_next_ili2db_sequence_value()
+                if next_tid is None:
+                    feedback.pushWarning(
+                        self.tr(
+                            "Basket creation for {topic_key} failed: Could not get the next T_Id from the sequence."
+                        ).format(topic_key=topic_key)
+                    )
+                    return {self.ISVALID: False}
+                bid_value = bid_template.format(t_id=f"{next_tid}")
                 feedback.pushInfo(
                     self.tr(
                         "Generated Basket ID value based on template: {bid_value}"
@@ -182,11 +188,25 @@ class ProcessBasketCreator(ProcessOperatorBase):
                 if bid_domain == "INTERLIS.UUIDOID":
                     bid_value = str(uuid.uuid4())
                 elif bid_domain == "INTERLIS.STANDARDOID":
-                    bid_value = (
-                        f"%change%{db_connector.get_next_ili2db_sequence_value():08}"
-                    )
+                    next_tid = db_connector.get_next_ili2db_sequence_value()
+                    if next_tid is None:
+                        feedback.pushWarning(
+                            self.tr(
+                                "Basket creation for {topic_key} failed: Could not get the next T_Id from the sequence."
+                            ).format(topic_key=topic_key)
+                        )
+                        return {self.ISVALID: False}
+                    bid_value = f"%change%{next_tid:08}"
                 elif bid_domain == "INTERLIS.I32OID":
-                    bid_value = f"{db_connector.get_next_ili2db_sequence_value()}"
+                    next_tid = db_connector.get_next_ili2db_sequence_value()
+                    if next_tid is None:
+                        feedback.pushWarning(
+                            self.tr(
+                                "Basket creation for {topic_key} failed: Could not get the next T_Id from the sequence."
+                            ).format(topic_key=topic_key)
+                        )
+                        return {self.ISVALID: False}
+                    bid_value = f"{next_tid}"
                 else:
                     bid_value = f"_{uuid.uuid4()}"
                 feedback.pushInfo(

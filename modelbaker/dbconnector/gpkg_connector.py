@@ -1339,21 +1339,28 @@ class GPKGConnector(DBConnector):
             ),
         )
 
-    def get_ili2db_sequence_value(self) -> str:
+    def get_ili2db_sequence_value(self) -> tuple[bool, str]:
         if self._table_exists("T_KEY_OBJECT"):
-            cursor = self.conn.cursor()
-            cursor.execute(
-                """SELECT T_LastUniqueId FROM T_KEY_OBJECT
-                WHERE T_Key = ?;""",
-                (self.tid,),
-            )
+            try:
+                cursor = self.conn.cursor()
+                cursor.execute(
+                    """SELECT T_LastUniqueId FROM T_KEY_OBJECT
+                    WHERE T_Key = ?;""",
+                    (self.tid,),
+                )
 
-            content = cursor.fetchone()
-            cursor.close()
+                content = cursor.fetchone()
+                cursor.close()
 
-            if content:
-                return content[0]
-        return None
+                if content:
+                    return True, content[0]
+            except sqlite3.Error as e:
+                cursor.close()
+                error_message = " ".join(e.args)
+                return False, self.tr("Could not read T_LastUniqueId: {}").format(
+                    error_message
+                )
+        return False, self.tr("Could not read T_LastUniqueId")
 
     def get_next_ili2db_sequence_value(self) -> str:
         (
@@ -1367,7 +1374,8 @@ class GPKGConnector(DBConnector):
         if self._table_exists("T_KEY_OBJECT"):
             try:
                 cursor = self.conn.cursor()
-                if not self.get_ili2db_sequence_value():
+                get_seq, _ = self.get_ili2db_sequence_value()
+                if not get_seq:
                     # need to create the entry
                     cursor.execute(
                         """

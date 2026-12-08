@@ -429,15 +429,17 @@ class DBConnector(QObject):
             settings_dict[setting_record["tag"]] = setting_record["setting"]
         return settings_dict
 
-    def get_ili2db_sequence_value(self) -> str:
+    def get_ili2db_sequence_value(self) -> tuple[bool, str]:
         """
-        Returns the current value of the sequence used for the t_id
+        Returns whether the current value of the sequence used for the t_id could be read,
+        and the value (on success) or an error message (on failure)
         """
-        return None
+        return False, None
 
-    def get_next_ili2db_sequence_value(self) -> str:
+    def get_next_ili2db_sequence_value(self) -> Optional[int]:
         """
-        Increases and returns the value of the sequence used for the t_id
+        Increases and returns the value of the sequence used for the t_id,
+        or None if it could not be fetched (e.g. missing privileges)
         """
         return None
 
