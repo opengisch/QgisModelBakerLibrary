@@ -24,12 +24,11 @@ from qgis.core import (
     QgsLayerTreeLayer,
     QgsLayerTreeNode,
     QgsMapLayer,
+    QgsNetworkAccessManager,
     QgsProject,
-    QgsSettings,
     QgsWkbTypes,
 )
-from qgis.PyQt.QtCore import QUrl
-from qgis.PyQt.QtNetwork import QNetworkProxy, QNetworkProxyFactory, QNetworkProxyQuery
+from qgis.PyQt.QtNetwork import QNetworkProxy
 
 layer_order = [
     "point",  # QgsWkbTypes.PointGeometry
@@ -336,9 +335,10 @@ class QgisSettingsUtils:
     def proxy_settings() -> tuple[str, str | None]:
         """Reads the proxy host and port from the QGIS settings.
 
-        If the proxy is enabled and of type ``HttpProxy``, host and port are
-        taken directly from the QGIS settings. For ``DefaultProxy`` the system
-        proxy is queried via Qt systemProxyForQuery.
+        Uses the fallback proxy of the ``QgsNetworkAccessManager``, which QGIS
+        sets up from its settings: if the proxy is enabled, it's either the
+        configured ``HttpProxy`` or, for ``DefaultProxy``, the system proxy.
+        Only http proxies are considered, since ili2db supports no others.
 
         Returns:
             A tuple ``(host, port)`
@@ -350,20 +350,9 @@ class QgisSettingsUtils:
         """
         host = None
         port = None
-        # we read the proxy settings from the qgis configuration
-        settings = QgsSettings()
-        if settings.value("proxy/proxy-enabled", False, type=bool):
-            proxy_type = settings.value("proxy/proxy-type")
-            if proxy_type == "HttpProxy":
-                host = settings.value("proxy/proxy-host")
-                port = settings.value("proxy/proxy-port")
-            elif proxy_type == "DefaultProxy":
-                proxies = QNetworkProxyFactory.systemProxyForQuery(
-                    QNetworkProxyQuery(QUrl("https://models.interlis.ch"))
-                )
-                for proxy in proxies:
-                    if proxy.type() == QNetworkProxy.ProxyType.HttpProxy:
-                        host = proxy.hostName()
-                        port = str(proxy.port()) if proxy.port() > 0 else None
-                        break
+        # disabled proxy results in an empty proxy, no system proxy in NoProxy
+        proxy = QgsNetworkAccessManager.instance().fallbackProxy()
+        if proxy.type() == QNetworkProxy.ProxyType.HttpProxy and proxy.hostName():
+            host = proxy.hostName()
+            port = str(proxy.port()) if proxy.port() > 0 else None
         return host, port
