@@ -13,9 +13,7 @@ License:
 
 from typing import Optional
 
-from qgis.core import QgsNetworkAccessManager
 from qgis.PyQt.QtCore import QSettings
-from qgis.PyQt.QtNetwork import QNetworkProxy
 
 from .globals import DbIliMode
 from .ili2dbutils import get_all_modeldir_in_path
@@ -144,6 +142,8 @@ class Ili2DbCommandConfiguration:
             self.metaconfig_id = None
             self.metaconfig_params_only = False
             self.db_ili_version = None
+            self.proxy_host = ""
+            self.proxy_port = None
         else:
             # We got an 'other' object from which we'll get parameters
             self.__dict__ = other.__dict__.copy()
@@ -187,12 +187,12 @@ class Ili2DbCommandConfiguration:
             with_modeldir=with_modeldir, with_usabilityhub_repo=bool(self.metaconfig_id)
         )
 
-        proxy = QgsNetworkAccessManager.instance().fallbackProxy()
-        if proxy.type() == QNetworkProxy.ProxyType.HttpProxy:
-            self.append_args(args, ["--proxy", proxy.hostName()], force_append=True)
-            self.append_args(
-                args, ["--proxyPort", str(proxy.port())], force_append=True
-            )
+        if self.proxy_host:
+            self.append_args(args, ["--proxy", self.proxy_host], force_append=True)
+            if self.proxy_port:
+                self.append_args(
+                    args, ["--proxyPort", self.proxy_port], force_append=True
+                )
 
         if self.ilimodels:
             self.append_args(args, ["--models", self.ilimodels], force_append=True)
