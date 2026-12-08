@@ -214,6 +214,9 @@ class ProcessBasketCreator(ProcessOperatorBase):
         configuration.base_configuration = self.parent.current_baseconfig()
         configuration.tool = tool
 
+        # get proxy and username fallback
+        self.parent.get_configuration_from_qgis_system(configuration)
+
         # get database settings form the parent
         if not self.parent.get_db_configuration_from_input(
             parameters, context, configuration
