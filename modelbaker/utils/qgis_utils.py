@@ -11,7 +11,6 @@ License:
     (at your option) any later version.
 """
 
-
 from typing import Optional
 
 from qgis.core import (
@@ -26,8 +25,11 @@ from qgis.core import (
     QgsLayerTreeNode,
     QgsMapLayer,
     QgsProject,
+    QgsSettings,
     QgsWkbTypes,
 )
+from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtNetwork import QNetworkProxy, QNetworkProxyFactory, QNetworkProxyQuery
 
 layer_order = [
     "point",  # QgsWkbTypes.PointGeometry
@@ -327,3 +329,41 @@ class QgisProjectUtils:
             ):
                 return container
         return None
+
+
+class QgisSettingsUtils:
+    @staticmethod
+    def proxy_settings() -> tuple[str, str | None]:
+        """Reads the proxy host and port from the QGIS settings.
+
+        If the proxy is enabled and of type ``HttpProxy``, host and port are
+        taken directly from the QGIS settings. For ``DefaultProxy`` the system
+        proxy is queried via Qt systemProxyForQuery.
+
+        Returns:
+            A tuple ``(host, port)`
+
+        Example:
+            >>> host, port = QgisSettingsUtils.proxy_settings()
+            >>> host, port
+            ('thehudsuckerproxy.ch', '1337')
+        """
+        host = None
+        port = None
+        # we read the proxy settings from the qgis configuration
+        settings = QgsSettings()
+        if settings.value("proxy/proxy-enabled", False, type=bool):
+            proxy_type = settings.value("proxy/proxy-type")
+            if proxy_type == "HttpProxy":
+                host = settings.value("proxy/proxy-host")
+                port = settings.value("proxy/proxy-port")
+            elif proxy_type == "DefaultProxy":
+                proxies = QNetworkProxyFactory.systemProxyForQuery(
+                    QNetworkProxyQuery(QUrl("https://models.interlis.ch"))
+                )
+                for proxy in proxies:
+                    if proxy.type() == QNetworkProxy.ProxyType.HttpProxy:
+                        host = proxy.hostName()
+                        port = str(proxy.port()) if proxy.port() > 0 else None
+                        break
+        return host, port
