@@ -39,7 +39,7 @@ class TestProxy(unittest.TestCase):
         assert "--proxy" not in args
         assert "--proxyPort" not in args
 
-    def test_proxy_http_enabled(self):
+    def test_proxy_http(self):
         self.set_proxy_settings(True, "HttpProxy", "thehttpproxy.ch", "1234")
 
         args = self.ili2db_args()
@@ -61,7 +61,7 @@ class TestProxy(unittest.TestCase):
         assert self.arg_value(args, "--proxy") == "thesystemproxy.ch"
         assert self.arg_value(args, "--proxyPort") == "1234"
 
-    def test_proxy_default_disabled(self):
+    def test_proxy_default_disabled_with_system_proxy(self):
         self.set_proxy_settings(False, "DefaultProxy")
         os.environ["http_proxy"] = "http://thesystemproxy.ch:1234"
 
@@ -71,11 +71,19 @@ class TestProxy(unittest.TestCase):
 
     def test_proxy_default_with_system_proxy_without_port(self):
         self.set_proxy_settings(True, "DefaultProxy")
-        os.environ["http_proxy"] = "http://thesystemproxy.ch:1234"
+        os.environ["http_proxy"] = "http://thesystemproxy.ch"
 
         args = self.ili2db_args()
-        # Qt falls back to a default port (8080) when none is given
         assert self.arg_value(args, "--proxy") == "thesystemproxy.ch"
+        assert "--proxyPort" not in args
+
+    def test_proxy_default_with_https_system_proxy(self):
+        self.set_proxy_settings(True, "DefaultProxy")
+        os.environ["https_proxy"] = "http://thesystemproxy.ch:1234"
+
+        args = self.ili2db_args()
+        assert self.arg_value(args, "--proxy") == "thesystemproxy.ch"
+        assert self.arg_value(args, "--proxyPort") == "1234"
 
     def set_proxy_settings(self, enabled, proxy_type, host="", port=""):
         self.settings.setValue("proxy/proxy-enabled", enabled)
@@ -109,3 +117,4 @@ class TestProxy(unittest.TestCase):
         """Run after each test."""
         self.settings.remove("proxy")
         os.environ["http_proxy"] = ""
+        os.environ["https_proxy"] = ""

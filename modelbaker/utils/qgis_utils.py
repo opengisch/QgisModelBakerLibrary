@@ -332,7 +332,7 @@ class QgisProjectUtils:
 
 class QgisSettingsUtils:
     @staticmethod
-    def proxy_settings() -> tuple[str, str | None]:
+    def proxy_settings() -> tuple[str | None, str | None]:
         """Reads the proxy host and port from the QGIS settings.
 
         Uses the fallback proxy of the ``QgsNetworkAccessManager``, which QGIS
@@ -353,6 +353,6 @@ class QgisSettingsUtils:
         # disabled proxy results in an empty proxy, no system proxy in NoProxy
         proxy = QgsNetworkAccessManager.instance().fallbackProxy()
         if proxy.type() == QNetworkProxy.ProxyType.HttpProxy and proxy.hostName():
-            host = proxy.hostName()
+            host = proxy.hostName() if proxy.hostName() else None
             port = str(proxy.port()) if proxy.port() > 0 else None
         return host, port
