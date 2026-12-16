@@ -26,9 +26,11 @@ from qgis.core import (
     QgsMapLayer,
     QgsNetworkAccessManager,
     QgsProject,
+    QgsSettings,
     QgsWkbTypes,
 )
-from qgis.PyQt.QtNetwork import QNetworkProxy
+from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtNetwork import QNetworkProxy, QNetworkProxyFactory, QNetworkProxyQuery
 
 layer_order = [
     "point",  # QgsWkbTypes.PointGeometry
@@ -350,9 +352,42 @@ class QgisSettingsUtils:
         """
         host = None
         port = None
-        # disabled proxy results in an empty proxy, no system proxy in NoProxy
-        proxy = QgsNetworkAccessManager.instance().fallbackProxy()
-        if proxy.type() == QNetworkProxy.ProxyType.HttpProxy and proxy.hostName():
-            host = proxy.hostName() if proxy.hostName() else None
-            port = str(proxy.port()) if proxy.port() > 0 else None
+        if Qgis.QGIS_VERSION_INT >= 40400:
+            # proper QGIS implementation as GDAL does it as well - still it won't work on windows for QGIS 4.0 an 4.2
+            # disabled proxy results in an empty proxy, no system proxy in NoProxy
+            proxy = QgsNetworkAccessManager.instance().fallbackProxy()
+            if proxy.type() == QNetworkProxy.ProxyType.HttpProxy and proxy.hostName():
+                host = proxy.hostName() if proxy.hostName() else None
+                port = str(proxy.port()) if proxy.port() > 0 else None
+        else:
+            # direct implementation - should be removed in future
+            # we read the proxy settings from the qgis configuration
+            settings = QgsSettings()
+            if settings.value(
+                "proxy/proxy-enabled", False, type=bool
+            ) or settings.value("proxy/proxyEnabled", False, type=bool):
+                proxy_type = settings.value("proxy/proxy-type") or settings.value(
+                    "proxy/proxyType"
+                )
+                if proxy_type == "HttpProxy":
+                    host = (
+                        settings.value("proxy/proxy-host")
+                        or settings.value("proxy/proxyHost")
+                        or None
+                    )
+                    port = (
+                        settings.value("proxy/proxy-port")
+                        or settings.value("proxy/proxyPort")
+                        or None
+                    )
+                    port = str(port) if port else None
+                elif proxy_type == "DefaultProxy":
+                    proxies = QNetworkProxyFactory.systemProxyForQuery(
+                        QNetworkProxyQuery(QUrl("https://models.interlis.ch"))
+                    )
+                    for proxy in proxies:
+                        if proxy.type() == QNetworkProxy.ProxyType.HttpProxy:
+                            host = proxy.hostName() if proxy.hostName() else None
+                            port = str(proxy.port()) if proxy.port() > 0 else None
+                            break
         return host, port

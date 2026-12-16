@@ -79,11 +79,11 @@ class TestProxy(unittest.TestCase):
 
     def test_proxy_default_with_https_system_proxy(self):
         self.set_proxy_settings(True, "DefaultProxy")
-        os.environ["https_proxy"] = "http://thesystemproxy.ch:1234"
+        os.environ["https_proxy"] = "http://thehttpssystemproxy.ch:1235"
 
         args = self.ili2db_args()
-        assert self.arg_value(args, "--proxy") == "thesystemproxy.ch"
-        assert self.arg_value(args, "--proxyPort") == "1234"
+        assert self.arg_value(args, "--proxy") == "thehttpssystemproxy.ch"
+        assert self.arg_value(args, "--proxyPort") == "1235"
 
     def set_proxy_settings(self, enabled, proxy_type, host="", port=""):
         self.settings.setValue("proxy/proxy-enabled", enabled)
@@ -116,5 +116,5 @@ class TestProxy(unittest.TestCase):
     def tearDown(self):
         """Run after each test."""
         self.settings.remove("proxy")
-        os.environ["http_proxy"] = ""
-        os.environ["https_proxy"] = ""
+        os.environ.pop("http_proxy", None)
+        os.environ.pop("https_proxy", None)
