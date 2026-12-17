@@ -358,7 +358,7 @@ class QgisSettingsUtils:
             proxy = QgsNetworkAccessManager.instance().fallbackProxy()
             if proxy.type() == QNetworkProxy.ProxyType.HttpProxy and proxy.hostName():
                 host = proxy.hostName() if proxy.hostName() else None
-                port = str(proxy.port()) if proxy.port() > 0 else None
+                port = str(proxy.port()) if 0 < proxy.port() else None
         else:
             # direct implementation - should be removed in future
             # we read the proxy settings from the qgis configuration
@@ -388,6 +388,8 @@ class QgisSettingsUtils:
                     for proxy in proxies:
                         if proxy.type() == QNetworkProxy.ProxyType.HttpProxy:
                             host = proxy.hostName() if proxy.hostName() else None
-                            port = str(proxy.port()) if proxy.port() > 0 else None
+                            port = (
+                                str(proxy.port()) if 0 < proxy.port() < 65535 else None
+                            )
                             break
         return host, port
