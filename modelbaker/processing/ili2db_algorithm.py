@@ -2,6 +2,7 @@ import os
 from abc import abstractmethod
 
 from qgis.core import (
+    QgsApplication,
     QgsProcessingAlgorithm,
     QgsProcessingOutputBoolean,
     QgsProcessingOutputNumber,
@@ -20,6 +21,7 @@ from qgis.PyQt.QtGui import QIcon
 from ..iliwrapper.globals import DbIliMode
 from ..iliwrapper.ili2dbconfig import BaseConfiguration
 from ..utils.db_utils import get_authconfig_map, get_service_config
+from ..utils.qgis_utils import QgisSettingsUtils
 
 
 class Ili2dbAlgorithm(QgsProcessingAlgorithm):
@@ -69,6 +71,18 @@ class Ili2dbAlgorithm(QgsProcessingAlgorithm):
         settings.beginGroup("QgisModelBaker/ili2db")
         baseconfig.restore(settings)
         return baseconfig
+
+    def get_configuration_from_qgis_system(self, configuration):
+        # we consider the proxy settings from the qgis settings
+        (
+            configuration.proxy_host,
+            configuration.proxy_port,
+        ) = QgisSettingsUtils.proxy_settings()
+
+        # on pg we consider the user account name as fallback
+        if configuration.tool & DbIliMode.pg:
+            if not configuration.db_use_super_login and not configuration.dbusr:
+                configuration.dbusr = QgsApplication.userLoginName()
 
     def ili2dbtool(self):
         return self._ili2dbtool

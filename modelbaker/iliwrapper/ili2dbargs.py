@@ -19,6 +19,8 @@ from ..utils.db_utils import get_authconfig_map
 from .globals import DbIliMode
 from .ili2dbconfig import Ili2DbCommandConfiguration, SchemaImportConfiguration
 
+logger = logging.getLogger(__name__)
+
 
 def get_ili2db_args(
     configuration: Ili2DbCommandConfiguration, hide_password: bool = False
@@ -112,7 +114,6 @@ def _get_db_args(
                 temporary_file.close()
                 db_args += ["--dbparams", temporary_filename]
             else:
-                logger = logging.getLogger(__name__)
                 logger.warning(
                     "Could not open termporary file for writing: '{}'".format(
                         temporary_filename

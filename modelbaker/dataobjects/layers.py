@@ -37,6 +37,8 @@ from ..generator.config import BASKET_FIELDNAMES, IGNORED_FIELDNAMES
 from ..utils.globals import OptimizeStrategy
 from .form import Form, FormFieldWidget, FormRelationWidget, FormTab
 
+logger = logging.getLogger(__name__)
+
 
 class Layer:
     def __init__(
@@ -325,7 +327,6 @@ class Layer:
 
             for relation, nm_relation in relations_to_add:
                 if nm_relation and Qgis.QGIS_VERSION_INT < 31600:
-                    logger = logging.getLogger(__name__)
                     logger.warning(
                         'QGIS version older than 3.16. Relation editor widget for relation "{}" will not be added.'.format(
                             nm_relation.name

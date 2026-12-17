@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET  # nosec
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
-from qgis.core import Qgis, QgsMessageLog
+from qgis.core import Qgis
 from qgis.PyQt.QtCore import (
     QDir,
     QObject,
@@ -40,6 +40,8 @@ from .ili2dbutils import get_all_modeldir_in_path
 if TYPE_CHECKING:
     # only needed for type checking to avoid circular imports
     from .ili2dbconfig import BaseConfiguration
+
+logger = logging.getLogger(__name__)
 
 
 class IliCache(QObject):
@@ -145,7 +147,6 @@ class IliCache(QObject):
 
         information_file_url = self.file_url(url, self.information_file)
         ilisite_url = self.file_url(url, "ilisite.xml")
-        logger = logging.getLogger(__name__)
 
         if os.path.isdir(url):
             # continue with the local file
@@ -213,13 +214,12 @@ class IliCache(QObject):
         try:
             root = ET.parse(file).getroot()  # nosec
         except ET.ParseError as e:
-            QgsMessageLog.logMessage(
+            logger.warning(
                 self.tr(
                     "Could not parse ilisite file `{file}` ({exception})".format(
                         file=file, exception=str(e)
                     )
-                ),
-                self.tr("modelbaker"),
+                )
             )
             return
 
@@ -243,13 +243,12 @@ class IliCache(QObject):
         try:
             root = ET.parse(file).getroot()  # nosec
         except ET.ParseError as e:
-            QgsMessageLog.logMessage(
+            logger.warning(
                 self.tr(
                     "Could not parse ilimodels file `{file}` ({exception})".format(
                         file=file, exception=str(e)
                     )
-                ),
-                self.tr("modelbaker"),
+                )
             )
             return
 
@@ -350,13 +349,12 @@ class IliCache(QObject):
                         )
                     ),
                 )
-                QgsMessageLog.logMessage(
+                logger.warning(
                     self.tr(
                         "Could not parse ili file `{ilifile}`. We suggest you to encode it in UTF-8. ({exception})".format(
                             ilifile=ilifile, exception=str(e)
                         )
-                    ),
-                    self.tr("modelbaker"),
+                    )
                 )
                 fileModels = list()
 
@@ -545,13 +543,12 @@ class IliDataCache(IliCache):
         try:
             root = ET.parse(file).getroot()  # nosec
         except ET.ParseError as e:
-            QgsMessageLog.logMessage(
+            logger.warning(
                 self.tr(
                     "Could not parse ilidata file `{file}` ({exception})".format(
                         file=file, exception=str(e)
                     )
-                ),
-                self.tr("modelbaker"),
+                )
             )
             return
 
@@ -1002,13 +999,12 @@ class IliToppingFileCache(IliDataCache):
         try:
             root = ET.parse(file).getroot()  # nosec
         except ET.ParseError as e:
-            QgsMessageLog.logMessage(
+            logger.warning(
                 self.tr(
                     "Could not parse ilidata file `{file}` ({exception})".format(
                         file=file, exception=str(e)
                     )
-                ),
-                self.tr("modelbaker"),
+                )
             )
             return
 
