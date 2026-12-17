@@ -18,7 +18,8 @@
 
 set -e
 
-/usr/src/tests/testdata/mssql/setup-mssql.sh
+# MSSQL setup and tests are skipped (see tests/conftest.py)
+# /usr/src/tests/testdata/mssql/setup-mssql.sh
 
 # Default to postgres15 unless another host has been defined (i.e. postgres13 from github ci)
 export PGHOST=${PGHOST-postgres15}
